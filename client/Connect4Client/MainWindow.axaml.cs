@@ -484,8 +484,9 @@ public partial class MainWindow : Window
                 return;
             }
 
-            if((DateTime.Now - lastPingTime).TotalSeconds > 8){
+            if((DateTime.Now - lastPingTime).TotalSeconds > 12){
                 _network.Disconnect();
+                HandleServerDisconnect();
                 return;
             }
 

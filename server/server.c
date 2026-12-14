@@ -56,7 +56,7 @@ void client_init(Client *client, int fd){
     client->rx_len = 0;
     client->tx_len = 0;
     client->line_too_long = false;
-    client->last_activity = 0;
+    client->last_activity = time(NULL);
     client->invalid_msg_count = 0;
 }
 

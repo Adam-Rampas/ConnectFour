@@ -101,6 +101,21 @@ static void handle_client_disconnect(int client_idx, Client *clients, Room *room
     }
 }
 
+static void check_client_heartbeats(Client *clients, int max_clients, Room *rooms, int max_rooms){
+    time_t now = time(NULL);
+    for(int i = 0; i < max_clients; i++){
+        Client *client = &clients[i];
+        if(client->state == STATE_FREE || client->state == STATE_DISCONNECTED || client->fd < 0){
+            continue;
+        }
+        if(difftime(now, client->last_activity) >= CLIENT_HEARTBEAT_TIMEOUT_SEC){
+            printf("[TIMEOUT] klient %d (%s) neodpovida na heartbeat\n",
+                   i, client->nickname[0] ? client->nickname : "?");
+            handle_client_disconnect(i, clients, rooms, max_rooms);
+        }
+    }
+}
+
 static void handle_client_input(int client_idx, struct pollfd *poll_fd, Client *clients, int max_clients, Room *rooms, int max_rooms){
     Client *client = &clients[client_idx];
     if(poll_fd->revents & POLLOUT){
@@ -141,6 +156,7 @@ static void process_client_message(int client_idx, const char *cmd_line, Client 
         return;
     }
 
+    client->last_activity = time(NULL);
     printf("[CMD] Klient %d (%s): %s\n", client_idx, client->nickname[0] ? client->nickname : "?", cmd_line);
 
     if(strcmp(cmd, CMD_PING) == 0){
@@ -497,6 +513,8 @@ int main(int argc, char *argv[]){
             }
             handle_client_input(i, &poll_fds[i + 1], clients, max_clients, rooms, max_rooms);
         }
+
+        check_client_heartbeats(clients, max_clients, rooms, max_rooms);
     }
 
     printf("Server se vypina...\n");

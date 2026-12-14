@@ -23,6 +23,7 @@
 #define TOKEN_LEN               16          // Délka náhodného řetězce (tokenu) pro reconnect
 
 #define RECONNECT_TIMEOUT_SEC   30          // Doba čekání na znovupřipojení hráče v sekundách
+#define CLIENT_HEARTBEAT_TIMEOUT_SEC 10     // Doba bez zprávy klienta před označením za odpojeného
 #define MAX_INVALID_ATTEMPTS    3           // Počet neplatných zpráv, po kterých je klient odpojen
 
 #define BOARD_COLS              7           // Počet sloupců herní desky Connect Four (indexy 0..6)
