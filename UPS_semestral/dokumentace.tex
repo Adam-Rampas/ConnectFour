@@ -1,0 +1,218 @@
+\documentclass[12pt]{article}
+
+\usepackage{url}
+\usepackage[czech]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{parskip}
+\usepackage{booktabs}
+\usepackage[a4paper,
+            left=3cm,
+            right=2.5cm,
+            top=3cm,
+            bottom=3cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{booktabs}
+\usepackage{tabularx}
+
+\begin{document}
+
+\begin{titlepage}
+    \thispagestyle{empty}
+
+    \begin{flushleft}
+        \includegraphics[height=2.2cm]{logo.jpg}
+    \end{flushleft}
+
+    \vspace{4cm}
+
+    \begin{center}
+        {\LARGE \textbf{Connect Four}}\\[0.5cm]
+        {\Large Semestrální práce}\\[0.3cm]
+        {\large KIV/UPS}
+    \end{center}
+
+    \vfill
+
+    \begin{flushleft}
+        \begin{tabular}{ll}
+            \textbf{Student:} & Adam Rampas \\
+            \textbf{Osobní číslo:} & A24B0124P \\
+            \textbf{E-mail:} & arampas@students.zcu.cz \\
+            \textbf{Fakulta:} & Fakulta aplikovaných věd \\
+            \textbf{Datum:} & \today
+        \end{tabular}
+    \end{flushleft}
+
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Popis hry Connect Four}
+
+Connect Four je dvouhra, ve které se hráči střídají v pokládání svých kamenů do svislého herního pole o rozměrech 6 řádků a 7 sloupců.
+
+Cílem hry je být prvním hráčem, který vytvoří řadu čtyř svých kamenů horizontálně, vertikálně nebo diagonálně. Hráči mohou umístit své kameny pouze do sloupců, které nejsou plné, a kameny padají na nejnižší dostupnou pozici v daném sloupci.
+
+\section{Princip a architektura protokolu}
+
+\begin{itemize}
+    \item \textbf{Transportní vrstva:} Pro komunikaci mezi serverem a klientem je použit protokol TCP. Server je implementován v jazyce C, klient v jazyce C\# s frameworkem Avalonia.
+    \item \textbf{Oddělovač zpráv:} Jedna zpráva končí znakem nového řádku (\texttt{\textbackslash n}). Přijímací buffer je postupně rozdělován na řádky.
+    \item \textbf{Oddělovač parametrů:} Parametry uvnitř řádku jsou odděleny jednou nebo více mezerami. Název místnosti a přezdívka nesmí obsahovat mezeru.
+    \item \textbf{Serverové obsloužení:} Server používá jeden proces a systémové volání \texttt{poll} k sledování přijímacích i odchozích socketů. Sockety klientů jsou nastavené na neblokující režim.
+    \item \textbf{Výchozí konfigurace:} Server naslouchá na adrese \texttt{0.0.0.0} a portu \texttt{10000}. Výchozí maximální počet klientů je 64 a počet místností 32.
+\end{itemize}
+
+\subsection{Architektura aplikace}
+
+Server je rozdělen do několika modulů:
+\begin{itemize}
+    \item \texttt{main.c} spravuje \texttt{poll}, příjem a zpracování příkazů,
+    \item \texttt{server.c} spravuje sockety, přijímací a výstupní buffery,
+    \item \texttt{room.c} spravuje stav místností, odpojení hráčů a reconnect timeout,
+    \item \texttt{game.c} realizuje vkládání kamenů, kontrolu výhry a remízy.
+\end{itemize}
+
+Klient je desktopová aplikace Avalonia. \texttt{NetworkService} zajišťuje TCP připojení, serializované odesílání, přijímání řádků a reconnect. \texttt{MainWindow} spravuje uživatelské rozhraní a stavové přechody aplikace.
+
+\section{Stavové diagramy}
+
+\subsection{Stavový diagram klienta}
+
+Diagram zachycuje celý životní cyklus klienta od připojení přes lobby, střídání tahů až po řešení výpadku a ukončení.
+
+Klient začíná ve stavu přihlášení. Po potvrzení příkazu \texttt{LOGIN} se přesune do lobby. Vytvořením místnosti čeká na soupeře, po \texttt{GAME\_START} přechází do hry a střídá stavy tah a čekání. Při ztrátě spojení během hry se pokouší po dobu 30 sekund znovu připojit pomocí uloženého reconnect tokenu.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{diagram_klient.jpg}
+    \caption{Stavový diagram klienta}
+    \label{fig:client}
+\end{figure}
+
+\subsection{Stavový diagram serveru (herní místnost)}
+
+Server funguje jako nestranný prvek, který spravuje jednotlivé herní místnosti a řídí tahy jednotlivých hráčů (\texttt{PLAYER1\_TURN} a \texttt{PLAYER2\_TURN}).
+
+Místnost nejprve čeká na prvního hráče (\texttt{ROOM\_WAITING}), po připojení druhého přechází do hry (\texttt{ROOM\_PLAYING}). Při odpojení hráče se místnost pozastaví (\texttt{ROOM\_PAUSED}) a čeká maximálně 30 sekund na reconnect. Pokud se hráč vrátí, hra pokračuje; po timeoutu soupeř získá výhru a místnost se uvolní.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{diagram_server.jpg}
+    \caption{Stavový diagram herní místnosti na serveru}
+    \label{fig:server}
+\end{figure}
+
+\newpage
+
+\section{Katalog zpráv protokolu}
+\subsection{Zprávy Klient $\to$ Server}
+\begin{table}[H]
+    \centering
+    \begin{tabularx}{\textwidth}{p{3.2cm}p{3.8cm}X}
+        \toprule
+        \textbf{Příkaz} & \textbf{Parametry} & \textbf{Popis} \\
+        \midrule
+        \texttt{LOGIN} & \texttt{<nick>} & Přihlášení klienta pod unikátní přezdívkou. \\
+        \addlinespace
+        \texttt{ROOMLIST} & - & Vyžádání seznamu dostupných místností. \\
+        \addlinespace
+        \texttt{ROOM\_CREATE} & \texttt{<nazev>} & Vytvoření nové místnosti a vstup do čekacího stavu. \\
+        \addlinespace
+        \texttt{ROOM\_JOIN} & \texttt{<id>} & Připojení do existující čekající místnosti. \\
+        \addlinespace
+        \texttt{ROOM\_LEAVE} & - & Opuštění místnosti a návrat do lobby. \\
+        \addlinespace
+        \texttt{MOVE} & \texttt{<sloupec>} & Tah do sloupce s indexem 0 až 6. \\
+        \addlinespace
+        \texttt{RECONNECT} & \texttt{<token>} & Obnovení hry pomocí reconnect tokenu. \\
+        \addlinespace
+        \texttt{PING} & - & Kontrola, zda je spojení stále aktivní. \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Zprávy odesílané klientem na server}
+\end{table}
+
+\subsection{Zprávy Server $\to$ Klient}
+\begin{table}[H]
+    \centering
+    \begin{tabularx}{\textwidth}{p{3.8cm}p{5.2cm}X}
+        \toprule
+        \textbf{Odpověď} & \textbf{Parametry} & \textbf{Popis} \\
+        \midrule
+        \texttt{OK LOGIN} & \texttt{<id> <token>} & Potvrzení přihlášení, ID slotu a reconnect token. \\
+        \addlinespace
+        \texttt{OK ROOMLIST} & \texttt{<id>:<nazev>:<pocet>} & Seznam dostupných místností. \\
+        \addlinespace
+        \texttt{OK ROOM\_CREATE} & \texttt{<id>} & Potvrzení vytvoření místnosti. \\
+        \addlinespace
+        \texttt{OK ROOM\_JOIN} & \texttt{<id>} & Potvrzení vstupu do místnosti. \\
+        \addlinespace
+        \texttt{OK MOVE} & \texttt{<sloupec>} & Potvrzení platného tahu. \\
+        \addlinespace
+        \texttt{OK RECONNECT} & \texttt{<id> <ME|OPPONENT> <deska>} & Obnovení místnosti, tahu a stavu desky. \\
+        \addlinespace
+        \texttt{EVT GAME\_START} & \texttt{<souper> <YOU|OPPONENT>} & Spuštění hry a určení, který hráč začíná. \\
+        \addlinespace
+        \texttt{EVT OPPONENT\_MOVE} & \texttt{<sloupec>} & Informace o tahu soupeře. \\
+        \addlinespace
+        \texttt{EVT OPPONENT\_DISCONNECTED} & - & Soupeř se odpojil, zbývá mu 30 sekund na reconnect. \\
+        \addlinespace
+        \texttt{EVT OPPONENT\_RECONNECTED} & - & Soupeř se znovu připojil. \\
+        \addlinespace
+        \texttt{EVT GAME\_OVER} & \texttt{<WIN|LOSS|DRAW> <duvod>} & Konec hry, výsledek a důvod. \\
+        \addlinespace
+        \texttt{PONG} & - & Odpověď na příkaz \texttt{PING}. \\
+        \addlinespace
+        \texttt{ERR} & \texttt{<kod>} & Chyba požadavku, například \texttt{INVALID\_MOVE} nebo \texttt{INVALID\_TOKEN}. \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Odpovědi serveru na požadavky klienta}
+\end{table}
+
+\subsection{Příklad komunikace}
+
+\begin{lstlisting}[basicstyle=\ttfamily\small,frame=single]
+Klient -> Server: LOGIN Pepa
+Server -> Klient: OK LOGIN 0 16znakovyToken
+Klient -> Server: ROOM_CREATE Hra1
+Server -> Klient: OK ROOM_CREATE 1
+Klient -> Server: ROOMLIST
+Server -> Klient: OK ROOMLIST 1:Hra1:1
+Klient -> Server: MOVE 3
+Server -> Klient: OK MOVE 3
+Server -> Klient: EVT OPPONENT_MOVE 3
+\end{lstlisting}
+
+\section{Datové struktury}
+
+\subsection{Klient serveru}
+\texttt{Client} obsahuje socket, stav, přezdívku, reconnect token, ID místnosti, přijímací a výstupní buffer a počítadlo neplatných zpráv.
+
+\subsection{Herní místnost}
+\texttt{Room} obsahuje ID a název místnosti, stav místnosti, ID obou hráčů, herní desku, čas poslední aktivity a ID odpojeného hráče.
+
+Výchozí stav desky obsahuje 42 prázdných polí. Souřadnice sloupců jsou 0 až 6 a řádků 0 až 5. Kámen se vloží do nejnižšího volného řádku ve zvoleném sloupci.
+
+\section{Spuštění aplikace}
+
+Server lze zkompilovat příkazem \texttt{make -B} ve složce \texttt{server} a spustit příkazem \texttt{./connect4\_server}. Lokálně se server spustí například:
+\begin{lstlisting}[basicstyle=\ttfamily\small,frame=single]
+./connect4_server -a 127.0.0.1 -p 10000 -c 64 -r 32
+\end{lstlisting}
+
+Klient je aplikace Avalonia pro \texttt{.NET 9}. Sestaví se příkazem \texttt{dotnet build} a spustí například \texttt{dotnet run} ve složce projektu. Do vstupu zadá IP adresu serveru, port a přezdívku.
+
+\section{Testování}
+
+Byla ověřena kompilace serveru s volbami \texttt{-Wall -Wextra -pedantic -std=c11}. Klient byl sestaven pomocí \texttt{dotnet build}. Praktické testování zahrnuje přihlášení dvou hráčů, vytváření místnosti, platné i neplatné tahy, výhru, remízu, odpojení soupeře a reconnect do 30 sekund.
+
+
+
+\end{document}

@@ -1,0 +1,17 @@
+# C build
+server/*.o
+server/connect4_server
+server/connect4_serve
+
+# .NET build
+client/Connect4Client/bin/
+client/Connect4Client/obj/
+
+# LaTeX pomocné soubory
+UPS_semestral/*.aux
+UPS_semestral/*.log
+UPS_semestral/*.toc
+UPS_semestral/*.out
+UPS_semestral/*.fls
+UPS_semestral/*.fdb_latexmk
+UPS_semestral/*.synctex*

@@ -1,0 +1,163 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Connect4Client.MainWindow"
+        Title="Connect Four - Lobby"
+        Width="550" Height="560"
+        CanResize="False"
+        WindowStartupLocation="CenterScreen"
+        Background="#1E1E2E">
+
+    <Grid Margin="20">
+        <!-- ============================================================= -->
+        <!-- 1. OBRAZOVKA: PŘIHLÁŠENÍ                                      -->
+        <!-- ============================================================= -->
+        <StackPanel x:Name="PanelLogin" VerticalAlignment="Center" HorizontalAlignment="Center" Width="280" Spacing="10">
+            <TextBlock Text="ČTYŘI V ŘADĚ" FontSize="26" FontWeight="Bold" Foreground="#89B4FA" HorizontalAlignment="Center" Margin="0,0,0,15"/>
+
+            <TextBlock Text="IP adresa serveru:" Foreground="#CDD6F4"/>
+            <TextBox x:Name="TxtIp" Text="127.0.0.1" Background="#313244" Foreground="#CDD6F4"/>
+
+            <TextBlock Text="Port:" Foreground="#CDD6F4"/>
+            <TextBox x:Name="TxtPort" Text="10000" Background="#313244" Foreground="#CDD6F4"/>
+
+            <TextBlock Text="Přezdívka (Nick):" Foreground="#CDD6F4"/>
+            <TextBox x:Name="TxtNick" Text="Pepa" Background="#313244" Foreground="#CDD6F4"/>
+
+            <Button x:Name="BtnConnect" Content="Připojit se" Click="BtnConnect_Click"
+                    Background="#89B4FA" Foreground="#11111B" FontWeight="Bold"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,15,0,0"/>
+
+            <TextBlock x:Name="TxtStatus" Foreground="#A6E3A1" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+        </StackPanel>
+
+        <!-- ============================================================= -->
+        <!-- 2. OBRAZOVKA: LOBBY (VLEVO SEZNAM, VPRAVO TLAČÍTKA)           -->
+        <!-- ============================================================= -->
+        <Grid x:Name="PanelLobby" IsVisible="False" RowDefinitions="Auto, *">
+            <!-- Horní lišta -->
+            <TextBlock Grid.Row="0" x:Name="TxtUser" Text="Přihlášen jako: Pepa" FontSize="18" FontWeight="Bold" Foreground="#89B4FA" Margin="0,0,0,15"/>
+
+            <!-- Dva sloupce: Vlevo seznam, Vpravo akce -->
+            <Grid Grid.Row="1" ColumnDefinitions="*, 160">
+                <!-- LEVÝ PANEL: Seznam místností -->
+                <Border Grid.Column="0" Background="#313244" CornerRadius="8" Padding="8">
+                    <ListBox x:Name="ListRooms" Background="Transparent" Foreground="#CDD6F4"/>
+                </Border>
+
+                <!-- PRAVÝ PANEL: Tlačítka -->
+                <StackPanel Grid.Column="1" Margin="15,0,0,0" Spacing="12">
+                    <Button Content="Vytvořit hru" Click="BtnOpenCreateDialog_Click"
+                            Background="#A6E3A1" Foreground="#11111B" FontWeight="Bold"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="40"/>
+
+                    <Button Content="Připojit se" Click="BtnJoin_Click"
+                            Background="#89B4FA" Foreground="#11111B" FontWeight="Bold"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="40"/>
+
+                    <Button Content="Obnovit" Click="BtnRefresh_Click"
+                            Background="#45475A" Foreground="#CDD6F4"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="35" Margin="0,15,0,0"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+
+        <!-- ============================================================= -->
+        <!-- 3. OBRAZOVKA: ČEKACÍ MÍSTNOST                                 -->
+        <!-- ============================================================= -->
+        <StackPanel x:Name="PanelWaiting" IsVisible="False" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="20">
+            <TextBlock Text="Čeká se na vyzyvatele..." FontSize="22" FontWeight="Bold" Foreground="#F9E2AF" HorizontalAlignment="Center"/>
+            <ProgressBar IsIndeterminate="True" Width="220" HorizontalAlignment="Center"/>
+            <Button Content="Opustit místnost" Click="BtnLeave_Click"
+                    Background="#F38BA8" Foreground="#11111B" FontWeight="Bold"
+                    HorizontalAlignment="Center" Padding="15,8"/>
+        </StackPanel>
+
+        <!-- ============================================================= -->
+        <!-- 4. OBRAZOVKA: HERNÍ DESKA CONNECT FOUR                        -->
+        <!-- ============================================================= -->
+        <Grid x:Name="PanelGame" IsVisible="False" RowDefinitions="Auto, Auto, *">
+            <!-- Lišta s informacemi o tahu -->
+            <Grid Grid.Row="0" ColumnDefinitions="*, Auto, *" Margin="0,0,0,12">
+                <TextBlock x:Name="TxtMyColor" Text="Ty: ČERVENÝ" Foreground="#F38BA8" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" x:Name="TxtTurnStatus" Text="JSI NA TAHU!" FontSize="20" FontWeight="Bold" Foreground="#A6E3A1" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="2" x:Name="TxtOpponent" Text="Soupeř: ?" Foreground="#F9E2AF" FontSize="16" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+            </Grid>
+
+            <!-- Šipky pro vhození žetonu do sloupce (0 až 6) -->
+            <UniformGrid Grid.Row="1" x:Name="GridDropButtons" Columns="7" Margin="0,0,0,6">
+                <Button Content="▼" Tag="0" Click="BtnDrop_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Background="#45475A" Foreground="#CDD6F4" Margin="2"/>
+                <Button Content="▼" Tag="1" Click="BtnDrop_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Background="#45475A" Foreground="#CDD6F4" Margin="2"/>
+                <Button Content="▼" Tag="2" Click="BtnDrop_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Background="#45475A" Foreground="#CDD6F4" Margin="2"/>
+                <Button Content="▼" Tag="3" Click="BtnDrop_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Background="#45475A" Foreground="#CDD6F4" Margin="2"/>
+                <Button Content="▼" Tag="4" Click="BtnDrop_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Background="#45475A" Foreground="#CDD6F4" Margin="2"/>
+                <Button Content="▼" Tag="5" Click="BtnDrop_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Background="#45475A" Foreground="#CDD6F4" Margin="2"/>
+                <Button Content="▼" Tag="6" Click="BtnDrop_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Background="#45475A" Foreground="#CDD6F4" Margin="2"/>
+            </UniformGrid>
+
+            <!-- Herní plocha 7 sloupců x 6 řádků -->
+            <Border Grid.Row="2" Background="#181825" BorderBrush="#89B4FA" BorderThickness="4" CornerRadius="12" Padding="8">
+                <UniformGrid x:Name="BoardGrid" Rows="6" Columns="7"/>
+            </Border>
+
+            <!-- ========================================================= -->
+            <!-- PŘEKRYVNÉ OKNO PŘES CELOU DESKU PŘI KONCI HRY             -->
+            <!-- ========================================================= -->
+            <Grid x:Name="OverlayGameOver" Grid.Row="0" Grid.RowSpan="3" IsVisible="False" Background="#D011111B">
+                <Border Background="#1E1E2E" BorderBrush="#89B4FA" BorderThickness="3" CornerRadius="16"
+                        Width="320" Padding="25" VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <StackPanel Spacing="15" HorizontalAlignment="Center">
+                        <TextBlock x:Name="TxtGameOverResult" Text="VYHRÁL JSI! 🎉"
+                                   FontSize="24" FontWeight="Bold" Foreground="#A6E3A1"
+                                   HorizontalAlignment="Center" TextAlignment="Center"/>
+
+                        <TextBlock Text="Partie byla ukončena." Foreground="#CDD6F4" FontSize="14" HorizontalAlignment="Center"/>
+
+                        <Button Content="Zpět do lobby" Click="BtnLeave_Click"
+                                Background="#89B4FA" Foreground="#11111B" FontWeight="Bold" FontSize="15"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="42" Margin="0,10,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- ============================================================= -->
+        <!-- 5. VYSKAKOVACÍ OKNO (DIALOG) PRO VYTVOŘENÍ HRY                -->
+        <!-- ============================================================= -->
+        <Grid x:Name="DialogCreateRoom" IsVisible="False" Background="#B0000000" Margin="-20">
+            <Border Background="#1E1E2E" BorderBrush="#89B4FA" BorderThickness="2" CornerRadius="10"
+                    Width="300" Padding="20" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Nová herní místnost" FontSize="18" FontWeight="Bold" Foreground="#89B4FA" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Název hry:" Foreground="#CDD6F4"/>
+                    <TextBox x:Name="TxtNewRoomName" Text="Hra1" Background="#313244" Foreground="#CDD6F4"/>
+                    <TextBlock x:Name="TxtCreateRoomError" IsVisible="False"
+                               Foreground="#F38BA8" TextWrapping="Wrap"/>
+
+                    <Grid ColumnDefinitions="*, *" Margin="0,10,0,0">
+                        <Button Grid.Column="0" Content="Zrušit" Click="BtnCancelCreate_Click"
+                                Background="#45475A" Foreground="#CDD6F4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,0,5,0"/>
+                        <Button Grid.Column="1" Content="Založit" Click="BtnConfirmCreate_Click"
+                                Background="#A6E3A1" Foreground="#11111B" FontWeight="Bold" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="5,0,0,0"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ============================================================= -->
+        <!-- 6. OZNAMENI PRI ZTRATE SPOjeni                               -->
+        <!-- ============================================================= -->
+         <Grid x:Name="OverlayReconnect" IsVisible="False" Background="#D011111B" Margin="-20">
+            <Border Background="#1E1E2E" BorderBrush="#F9E2AF" BorderThickness="2" CornerRadius="12"
+                    Width="330" Padding="25" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <StackPanel Spacing="12" HorizontalAlignment="Center">
+                    <TextBlock Text="Znovu se připojuji..." FontSize="20" FontWeight="Bold"
+                               Foreground="#F9E2AF" HorizontalAlignment="Center"/>
+                    <ProgressBar IsIndeterminate="True" Width="220"/>
+                    <TextBlock x:Name="TxtReconnectStatus"
+                               Text="Nepodařené připojení se opakuje po dobu 30 sekund."
+                               Foreground="#CDD6F4" TextAlignment="Center" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
