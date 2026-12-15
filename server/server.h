@@ -26,6 +26,8 @@ typedef struct{
     char tx_buffer[BUFFER_SIZE];
     int tx_len;
     bool line_too_long;
+    bool disconnect_after_send;
+    bool send_failed;
     time_t last_activity;
     int invalid_msg_count;
 }Client;

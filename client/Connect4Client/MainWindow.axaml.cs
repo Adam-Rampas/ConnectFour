@@ -88,8 +88,7 @@ public partial class MainWindow : Window
 
     private static bool TryParseColumn(string[] parts, int index, out int column)
     {
-        return int.TryParse(parts.Length > index ? parts[index] : null,
-                            out column) && column is >= 0 and < 7;
+        return int.TryParse(parts.Length > index ? parts[index] : null, out column) && column is >= 0 and < 7;
     }
 
     private void ShowGameOver(string result)
