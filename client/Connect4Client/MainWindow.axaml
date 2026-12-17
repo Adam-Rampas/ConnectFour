@@ -75,7 +75,7 @@
         <!-- ============================================================= -->
         <!-- 4. OBRAZOVKA: HERNÍ DESKA CONNECT FOUR                        -->
         <!-- ============================================================= -->
-        <Grid x:Name="PanelGame" IsVisible="False" RowDefinitions="Auto, Auto, *">
+        <Grid x:Name="PanelGame" IsVisible="False" RowDefinitions="Auto, Auto, *, Auto">
             <!-- Lišta s informacemi o tahu -->
             <Grid Grid.Row="0" ColumnDefinitions="*, Auto, *" Margin="0,0,0,12">
                 <TextBlock x:Name="TxtMyColor" Text="Ty: ČERVENÝ" Foreground="#F38BA8" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
@@ -99,10 +99,14 @@
                 <UniformGrid x:Name="BoardGrid" Rows="6" Columns="7"/>
             </Border>
 
+            <Button Grid.Row="3" Content="Do lobby" Click="BtnLeave_Click"
+                    Background="#45475A" Foreground="#CDD6F4"
+                    HorizontalAlignment="Right" Padding="12,6" Margin="0,8,0,0"/>
+
             <!-- ========================================================= -->
             <!-- PŘEKRYVNÉ OKNO PŘES CELOU DESKU PŘI KONCI HRY             -->
             <!-- ========================================================= -->
-            <Grid x:Name="OverlayGameOver" Grid.Row="0" Grid.RowSpan="3" IsVisible="False" Background="#D011111B">
+            <Grid x:Name="OverlayGameOver" Grid.Row="0" Grid.RowSpan="4" IsVisible="False" Background="#D011111B">
                 <Border Background="#1E1E2E" BorderBrush="#89B4FA" BorderThickness="3" CornerRadius="16"
                         Width="320" Padding="25" VerticalAlignment="Center" HorizontalAlignment="Center">
                     <StackPanel Spacing="15" HorizontalAlignment="Center">

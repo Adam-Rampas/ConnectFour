@@ -326,6 +326,10 @@ public partial class MainWindow : Window
                 TxtStatus.Foreground = SolidColorBrush.Parse("#F38BA8");
                 TxtStatus.Text = $"Chyba: {message}";
                 BtnConnect.IsEnabled = true;
+                if(PanelLogin.IsVisible && !isInGame && !isReconnecting)
+                {
+                    _network.Disconnect();
+                }
                 if(parts.Length >= 2 && (parts[1] == "INVALID_TOKEN" || parts[1] == "GAME_EXPIRED"))
                 {
                     GoToLobbyAfterReconnectTimeout();
@@ -463,10 +467,10 @@ public partial class MainWindow : Window
         GridDropButtons.IsEnabled = isMyTurn;
         if(isMyTurn){
             TxtTurnStatus.Foreground = SolidColorBrush.Parse("#A6E3A1");
-            TxtTurnStatus.Text = "JSI NA TAHU!";
+            TxtTurnStatus.Text = "JSI NA TAHU";
         } else {
             TxtTurnStatus.Foreground = SolidColorBrush.Parse("#F9E2AF");
-            TxtTurnStatus.Text = "ČEKÁŠ NA SOUPEŘE...";
+            TxtTurnStatus.Text = "ČEKÁŠ NA SOUPEŘE";
         }
     }
 

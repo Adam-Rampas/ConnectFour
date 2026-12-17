@@ -21,24 +21,39 @@ public class NetworkService
 
     public async Task<bool> ConnectAsync(string host, int port)
     {
+        Disconnect();
+
+        var client = new TcpClient();
         try
         {
-            Disconnect();
-
-            _client = new TcpClient();
-            await _client.ConnectAsync(host, port);
-            _stream = _client.GetStream();
-            _cts = new CancellationTokenSource();
-            int connectionId = ++_connectionId;
-
-            _ = Task.Run(() => ReceiveLoopAsync(_stream, _cts.Token, connectionId));
-            return true;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            await client.ConnectAsync(host, port, timeout.Token);
         }
-        catch
+        catch (SocketException)
         {
-            Disconnect();
+            client.Dispose();
             return false;
         }
+        catch (OperationCanceledException)
+        {
+            client.Dispose();
+            return false;
+        }
+        catch (ArgumentException)
+        {
+            client.Dispose();
+            return false;
+        }
+
+        _client = client;
+        _stream = client.GetStream();
+        _cts = new CancellationTokenSource();
+        int connectionId = ++_connectionId;
+        NetworkStream stream = _stream;
+        CancellationToken receiveToken = _cts.Token;
+
+        _ = Task.Run(() => ReceiveLoopAsync(stream, receiveToken, connectionId));
+        return true;
     }
 
     public async Task SendAsync(string message)
@@ -95,7 +110,6 @@ public class NetworkService
         }
         catch
         {
-            // Došlo k chybě nebo ukončení spojení
         }
         finally
         {
