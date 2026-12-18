@@ -148,17 +148,19 @@ Místnost nejprve čeká na prvního hráče (\texttt{ROOM\_WAITING}), po připo
         \midrule
         \texttt{OK LOGIN} & \texttt{<id> <token>} & Potvrzení přihlášení, ID slotu a reconnect token. \\
         \addlinespace
-        \texttt{OK ROOMLIST} & \texttt{<id>:<nazev>:<pocet>} & Seznam dostupných místností. \\
+        \texttt{OK ROOMLIST} & \texttt{<id>:<nazev>:<pocet>} & Seznam čekajících a právě hraných místností. Každá položka je oddělena mezerou, mezi dvojtečkami nejsou mezery. Není-li žádná místnost dostupná, odpověď je pouze \texttt{OK ROOMLIST}. \\
         \addlinespace
         \texttt{OK ROOM\_CREATE} & \texttt{<id>} & Potvrzení vytvoření místnosti. \\
         \addlinespace
         \texttt{OK ROOM\_JOIN} & \texttt{<id>} & Potvrzení vstupu do místnosti. \\
         \addlinespace
+        \texttt{OK ROOM\_LEAVE} & - & Potvrzení opuštění místnosti a návratu do lobby. \\
+        \addlinespace
         \texttt{OK MOVE} & \texttt{<sloupec>} & Potvrzení platného tahu. \\
         \addlinespace
         \texttt{OK RECONNECT} & \texttt{<id> <ME|OPPONENT> <deska>} & Obnovení místnosti, tahu a stavu desky. \\
         \addlinespace
-        \texttt{EVT GAME\_START} & \texttt{<souper> <YOU|OPPONENT>} & Spuštění hry a určení, který hráč začíná. \\
+        \texttt{EVT GAME\_START} & \texttt{<souper> <YOU|OPPONENT>} & Spuštění hry; poslední parametr určuje, kdo začíná: \texttt{YOU} je příjemce zprávy, \texttt{OPPONENT} jeho soupeř. \\
         \addlinespace
         \texttt{EVT OPPONENT\_MOVE} & \texttt{<sloupec>} & Informace o tahu soupeře. \\
         \addlinespace
@@ -166,15 +168,49 @@ Místnost nejprve čeká na prvního hráče (\texttt{ROOM\_WAITING}), po připo
         \addlinespace
         \texttt{EVT OPPONENT\_RECONNECTED} & - & Soupeř se znovu připojil. \\
         \addlinespace
-        \texttt{EVT GAME\_OVER} & \texttt{<WIN|LOSS|DRAW> <duvod>} & Konec hry, výsledek a důvod. \\
+        \texttt{EVT GAME\_OVER} & \texttt{<WIN|LOSS|DRAW> <duvod>} & Konec hry. Důvod je \texttt{NORMAL} (výhra tahem nebo remíza), \texttt{FORFEIT} (soupeř opustil hru) nebo \texttt{TIMEOUT} (soupeř se do 30 sekund znovu nepřipojil). \\
         \addlinespace
         \texttt{PONG} & - & Odpověď na příkaz \texttt{PING}. \\
         \addlinespace
-        \texttt{ERR} & \texttt{<kod>} & Chyba požadavku, například \texttt{INVALID\_MOVE} nebo \texttt{INVALID\_TOKEN}. \\
         \bottomrule
     \end{tabularx}
     \caption{Odpovědi serveru na požadavky klienta}
 \end{table}
+
+\subsubsection{Chybové odpovědi}
+
+Chyby mají formát \texttt{ERR <kod>}. Server používá následující kódy:
+
+\begin{table}[H]
+    \centering
+    \begin{tabularx}{\textwidth}{p{4.2cm}X}
+        \toprule
+        \textbf{Kód} & \textbf{Význam} \\
+        \midrule
+        \texttt{EMPTY\_COMMAND} & Prázdný řádek. \\
+        \texttt{UNKNOWN\_COMMAND} & Neznámý příkaz. \\
+        \texttt{INVALID\_ARGUMENTS} & Chybí nebo přebývá parametr příkazu. \\
+        \texttt{INVALID\_NICK} & Neplatná přezdívka; kontrola je v serveru jako ochranná, chybějící parametr se odmítne již jako \texttt{INVALID\_ARGUMENTS}. \\
+        \texttt{NOT\_LOGGED\_IN} & Příkaz vyžaduje přihlášeného klienta. \\
+        \texttt{ALREADY\_LOGGED\_IN} & Klient se pokusil přihlásit znovu. \\
+        \texttt{NICK\_TAKEN} & Přezdívku již používá jiný klient. \\
+        \texttt{MISSING\_TOKEN} & Chybí reconnect token; chybějící parametr se odmítne již jako \texttt{INVALID\_ARGUMENTS}. \\
+        \texttt{INVALID\_TOKEN} & Reconnect token není platný. \\
+        \texttt{GAME\_EXPIRED} & K tokenu již není dostupná aktivní hra. \\
+        \texttt{MUST\_BE\_IN\_LOBBY} & Operace vyžaduje klienta v lobby. \\
+        \texttt{NO\_AVAILABLE\_ROOM} & Nelze vytvořit další místnost. \\
+        \texttt{CANNOT\_JOIN\_ROOM} & Do místnosti se nelze připojit; například neexistuje nebo již nečeká na hráče. \\
+        \texttt{NOT\_IN\_ROOM} & Klient není v místnosti, kterou může opustit. \\
+        \texttt{NOT\_IN\_GAME} & Klient není v aktivní hře. \\
+        \texttt{INVALID\_MOVE} & Tah má neplatný sloupec, sloupec je plný nebo není na tahu daný hráč. \\
+        \texttt{GAME\_NOT\_ACTIVE} & Hra nebo místnost již není aktivní. \\
+        \texttt{GAME\_PAUSED} & Hra je pozastavena kvůli odpojení soupeře. \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Chybové kódy serveru}
+\end{table}
+
+Neplatné příkazy a chybný počet parametrů se započítávají do limitu tří neplatných zpráv; po dosažení limitu server klientovi odešle poslední chybu a spojení ukončí. Chyby stavu hry, například \texttt{INVALID\_MOVE}, se do tohoto limitu nezapočítávají. Příkazy bez povinného parametru jsou odmítnuty jako \texttt{INVALID\_ARGUMENTS}.
 
 \subsection{Příklad komunikace}
 
