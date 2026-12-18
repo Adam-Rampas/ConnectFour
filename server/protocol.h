@@ -18,6 +18,7 @@
 
 #define BUFFER_SIZE             2048        // Velikost TCP přijímacího bufferu pro jednoho klienta
 #define MAX_LINE_LEN            512         // Maximální povolená délka jednoho řádku zprávy
+#define MAX_LINES_PER_READ      64          // Maximální počet zpráv zpracovaných z jedné socketové události
 #define MAX_NICK_LEN            32          // Maximální délka přezdívky hráče (včetně ukončovací '\0')
 #define MAX_ROOM_NAME           32          // Maximální délka názvu místnosti
 #define TOKEN_LEN               16          // Délka náhodného řetězce (tokenu) pro reconnect

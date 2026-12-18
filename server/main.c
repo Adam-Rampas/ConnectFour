@@ -229,24 +229,38 @@ static void handle_client_input(int client_idx, struct pollfd *poll_fd, Client *
         return;
     }
 
-    // zpracujeme všechny kompletní řádky zpráv od klienta
+    // zpracujeme kompletní řádky, ale jeden flood nesmí zabrat celou iteraci serveru
     char line[MAX_LINE_LEN];
-    while(client_extract_line(client, line, sizeof(line))){
+    int processed_lines = 0;
+    while(processed_lines < MAX_LINES_PER_READ && client_extract_line(client, line, sizeof(line))){
         // pokud je řádek příliš dlouhý, odpojíme klienta
         if(client->line_too_long){
             printf("[DISCONNECT] klient %d poslal prilis dlouhou zpravu\n", client_idx);
             handle_client_disconnect(client_idx, clients, rooms, max_rooms);
             return;
         }
+        processed_lines++;
         // zpracujeme příkaz od klienta a znovu kontrolujeme stav
         process_client_message(client_idx, line, clients, max_clients, rooms, max_rooms);
         if(client->send_failed){
             handle_client_disconnect(client_idx, clients, rooms, max_rooms);
             return;
         }
-        if(client->fd < 0 || client->state == STATE_FREE || client->disconnect_after_send){
+        if(client->fd < 0 || client->state == STATE_FREE){
             return;
         }
+        if(client->invalid_msg_count >= MAX_INVALID_ATTEMPTS){
+            printf("[DISCONNECT] Klient %d (%s) prekrocil limit neplatnych zprav.\n",
+                   client_idx, client->nickname[0] ? client->nickname : "?");
+            handle_client_disconnect(client_idx, clients, rooms, max_rooms);
+            return;
+        }
+    }
+
+    // Pokud je po limitu řádků v bufferu ještě vstup, odpojíme klienta.
+    if(processed_lines >= MAX_LINES_PER_READ && client->rx_len > 0){
+        printf("[DISCONNECT] klient %d poslal prilis mnoho zprav za jednu událost\n", client_idx);
+        handle_client_disconnect(client_idx, clients, rooms, max_rooms);
     }
 }
 
@@ -279,13 +293,8 @@ static int expected_argument_count(const char *cmd){
  */
 static void reject_client_message(int client_idx, Client *clients, const char *response){
     Client *client = &clients[client_idx]; // získáme klienta podle indexu
-    client_send(client, response); //zařadíme chybnout odpověd do fronty
+    client_send(client, response); // zařadíme chybnou odpověď do fronty
     client->invalid_msg_count++;
-    // pokud klient překročil limit neplatných zpráv, odpojíme ho po odeslání chyby
-    if(client->invalid_msg_count >= MAX_INVALID_ATTEMPTS){
-        printf("[DISCONNECT] Klient %d (%s) prekrocil limit neplatnych zprav, odpojim po odeslani chyby.\n", client_idx, client->nickname[0] ? client->nickname : "?");
-        client->disconnect_after_send = true;
-    }
 }
 
 
