@@ -338,8 +338,9 @@ public partial class MainWindow : Window
             }
             else{
                 TxtStatus.Foreground = SolidColorBrush.Parse("#F38BA8");
-                TxtStatus.Text = $"Neznámá zpráva od serveru: {message}";
+                TxtStatus.Text = $"Neznámá zpráva od serveru ";
                 _network.Disconnect();
+                HandleServerDisconnect();
             }
         });
     }
